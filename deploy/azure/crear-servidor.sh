@@ -16,9 +16,10 @@ set -euo pipefail
 GRUPO="rg-legaldeadline-flow"
 VM="legaldeadline-flow"
 REGIONES="${REGION:-eastus eastus2 westus2 westus3 centralus southcentralus northcentralus canadacentral brazilsouth westeurope northeurope uksouth}"
-# Primero los gratuitos del primer año (1 GB); si no hay capacidad, B1ms (2 GB) y B2s (4 GB),
-# que se pagan con el crédito de la cuenta (unos 15 y 30 USD al mes).
-TAMANOS="${TAMANO:-Standard_B2ats_v2 Standard_B1s Standard_B1ms Standard_B2s Standard_B2als_v2}"
+# Primero los gratuitos del primer año (1 GB); si no hay capacidad, otros de la serie B y, como último
+# recurso, tamaños de propósito general de las series D, F y A. Los que no son gratuitos se pagan con el
+# crédito de la cuenta (de unos 15 a 70 USD al mes según el tamaño).
+TAMANOS="${TAMANO:-Standard_B2ats_v2 Standard_B1s Standard_B1ms Standard_B2s Standard_B2als_v2 Standard_D2as_v5 Standard_D2s_v5 Standard_D2s_v3 Standard_DS1_v2 Standard_F2s_v2 Standard_A2_v2}"
 IMAGEN="Canonical:ubuntu-24_04-lts:server:latest"
 CLOUD_INIT_URL="https://raw.githubusercontent.com/ariancerna/LegalDeadline-Flow/main/deploy/azure/cloud-init.sh"
 ESPERA_MAX_MIN=45
@@ -44,7 +45,7 @@ else
   CREADA=""
   for REGION_ACTUAL in $REGIONES; do
     # Solo los tamaños que Azure ofrece a esta suscripción en la región (evita intentos que fallan seguro).
-    OFRECIDOS=$(az vm list-skus -l "$REGION_ACTUAL" --resource-type virtualMachines --size Standard_B --query "[].name" -o tsv 2>/dev/null || true)
+    OFRECIDOS=$(az vm list-skus -l "$REGION_ACTUAL" --resource-type virtualMachines --query "[].name" -o tsv 2>/dev/null || true)
     for TAMANO_ACTUAL in $TAMANOS; do
       if [ -n "$OFRECIDOS" ] && ! grep -qx "$TAMANO_ACTUAL" <<<"$OFRECIDOS"; then
         echo "  $TAMANO_ACTUAL no se ofrece a esta suscripción en $REGION_ACTUAL; se omite."
