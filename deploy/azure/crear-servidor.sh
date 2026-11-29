@@ -31,6 +31,8 @@ if az vm show -g "$GRUPO" -n "$VM" >/dev/null 2>&1; then
   az vm start -g "$GRUPO" -n "$VM" >/dev/null 2>&1 || true
 else
   curl -fsSL "$CLOUD_INIT_URL" -o /tmp/legaldeadline-cloud-init.sh
+  # La CLI de Azure lee los datos personalizados como latin-1: se dejan solo caracteres ASCII.
+  python3 -c "import sys; p=sys.argv[1]; d=open(p, encoding='utf-8').read(); open(p, 'w', encoding='ascii', errors='ignore').write(d)" /tmp/legaldeadline-cloud-init.sh || true
   CREADA=""
   for REGION_ACTUAL in $REGIONES; do
     for TAMANO_ACTUAL in $TAMANOS; do
