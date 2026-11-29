@@ -84,9 +84,19 @@ else
   fi
   echo "Máquina creada: $CREADA"
 
-  paso "Abriendo el puerto 80"
-  az vm open-port -g "$GRUPO" -n "$VM" --port 80 --priority 900 -o none
 fi
+
+# Puerto 80: grupo de seguridad propio asociado a la tarjeta de red real de la máquina. «az vm open-port»
+# busca la tarjeta por un nombre fijo y falla con versiones recientes de la CLI. Es idempotente.
+paso "Abriendo el puerto 80"
+NIC_ID=$(az vm show -g "$GRUPO" -n "$VM" --query "networkProfile.networkInterfaces[0].id" -o tsv)
+UBICACION=$(az vm show -g "$GRUPO" -n "$VM" --query location -o tsv)
+az network nsg show -g "$GRUPO" -n "$VM-nsg" >/dev/null 2>&1 \
+  || az network nsg create -g "$GRUPO" -n "$VM-nsg" -l "$UBICACION" -o none
+az network nsg rule show -g "$GRUPO" --nsg-name "$VM-nsg" -n permitir-http >/dev/null 2>&1 \
+  || az network nsg rule create -g "$GRUPO" --nsg-name "$VM-nsg" -n permitir-http --priority 900 \
+       --access Allow --protocol Tcp --direction Inbound --destination-port-ranges 80 -o none
+az network nic update --ids "$NIC_ID" --network-security-group "$VM-nsg" -o none
 
 IP=$(az vm show -d -g "$GRUPO" -n "$VM" --query publicIps -o tsv)
 echo "IP: $IP"
