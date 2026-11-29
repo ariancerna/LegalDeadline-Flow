@@ -23,6 +23,22 @@ Archivos en el repositorio:
 | `deploy/azure/compose.azure.yaml` | Capa sobre `compose.yaml`: publica el puerto 80 y ajusta la memoria a 1 GB |
 | `deploy/azure/actualizar.sh` | Actualiza la máquina con la última versión de `main` |
 
+## Despliegue actual
+
+La aplicación de la entrega final está publicada en **http://20.230.171.86** (máquina `Standard_D2as_v5` en la región West US 2, creada con este procedimiento el 29 de noviembre de 2026). Una prueba de humo con Playwright pasó 29 comprobaciones contra esa dirección, y las búsquedas sobre los 5000 expedientes respondieron con un p95 de 135 ms medido desde fuera de Azure (unos 117 ms son la ida y vuelta por internet).
+
+## Lo que aprendimos al desplegar
+
+- **Si Azure for Students falla** (cuenta inhabilitada, «No se puede completar la verificación»), la **cuenta gratuita normal de Azure** sirve igual: $200 de crédito por 30 días y 12 meses de servicios gratuitos. Pide tarjeta solo para verificar la identidad; no cobra mientras no se pase a pago por uso.
+- **Usa Edge o Chrome en una ventana normal.** Brave y las ventanas privadas bloquean las cookies de `login.microsoftonline.com` y el portal muestra errores AADSTS50058.
+- **Las suscripciones nuevas suelen no tener capacidad para la serie B** (B2ats v2, B1s, B1ms, B2s) en las regiones de EE. UU. Lo que funcionó fue la serie D. Para ir directo a ella:
+
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/ariancerna/LegalDeadline-Flow/main/deploy/azure/crear-servidor.sh | TAMANO="Standard_D2as_v5 Standard_D2s_v5 Standard_DS1_v2 Standard_F2s_v2" REGION="westus2 centralus canadacentral westus3" bash
+  ```
+
+  `Standard_D2as_v5` (2 vCPU, 8 GB) cuesta unos 2 USD al día del crédito; con esa memoria la instalación tarda unos 10–15 minutos.
+
 ## 1. Crear la cuenta de Azure for Students
 
 Azure for Students da **$100 de crédito por 12 meses, sin tarjeta**, y un año de servicios gratuitos, entre ellos 750 horas al mes de las máquinas B1s y B2ats v2 que usa esta guía.
@@ -95,6 +111,19 @@ az vm run-command invoke -g rg-legaldeadline-flow -n legaldeadline-flow --comman
 Recompila y reinicia los servicios conservando los datos. Tarda varios minutos.
 
 ## 6. Costos y apagado
+
+Para no gastar crédito cuando nadie la usa, apaga la máquina (deja de cobrarse el procesador; la IP y los datos se conservan):
+
+```bash
+az vm deallocate -g rg-legaldeadline-flow -n legaldeadline-flow
+```
+
+Y enciéndela unos minutos antes de usarla; la aplicación arranca sola en 1–2 minutos:
+
+```bash
+az vm start -g rg-legaldeadline-flow -n legaldeadline-flow
+```
+
 
 - La máquina B2ats v2 o B1s entra en las 750 horas gratis al mes del primer año: puede quedar encendida todo el mes.
 - La IP pública y el disco consumen un poco del crédito de $100.
