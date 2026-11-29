@@ -30,6 +30,12 @@ if az vm show -g "$GRUPO" -n "$VM" >/dev/null 2>&1; then
   echo "La máquina $VM ya existe; no se crea otra."
   az vm start -g "$GRUPO" -n "$VM" >/dev/null 2>&1 || true
 else
+  # Un grupo sin máquina es lo que quedó de un intento anterior: se borra y se espera a que desaparezca.
+  if az group show -n "$GRUPO" >/dev/null 2>&1; then
+    paso "Borrando lo que quedó de un intento anterior"
+    az group delete -n "$GRUPO" --yes -o none 2>/dev/null || true
+    az group wait --deleted -n "$GRUPO" 2>/dev/null || true
+  fi
   curl -fsSL "$CLOUD_INIT_URL" -o /tmp/legaldeadline-cloud-init.sh
   # La CLI de Azure lee los datos personalizados como latin-1: se dejan solo caracteres ASCII.
   python3 -c "import sys; p=sys.argv[1]; d=open(p, encoding='utf-8').read(); open(p, 'w', encoding='ascii', errors='ignore').write(d)" /tmp/legaldeadline-cloud-init.sh || true
@@ -38,7 +44,7 @@ else
     for TAMANO_ACTUAL in $TAMANOS; do
       paso "Creando la máquina en $REGION_ACTUAL ($TAMANO_ACTUAL)"
       if ! az group show -n "$GRUPO" >/dev/null 2>&1; then
-        az group create -n "$GRUPO" -l "$REGION_ACTUAL" -o none || { echo "Región no permitida para grupos."; continue 2; }
+        az group create -n "$GRUPO" -l "$REGION_ACTUAL" -o none || { echo "No se pudo crear el grupo de recursos en $REGION_ACTUAL; se prueba otra región."; continue 2; }
       fi
       if az vm create -g "$GRUPO" -n "$VM" -l "$REGION_ACTUAL" \
           --image "$IMAGEN" --size "$TAMANO_ACTUAL" \
@@ -53,6 +59,7 @@ else
       echo "No se pudo con $TAMANO_ACTUAL en $REGION_ACTUAL; se prueba la siguiente opción."
       # Borra lo que haya quedado a medias (solo de este grupo, que no tiene máquina).
       az group delete -n "$GRUPO" --yes -o none || true
+      az group wait --deleted -n "$GRUPO" 2>/dev/null || true
     done
   done
   if [ -z "$CREADA" ]; then
