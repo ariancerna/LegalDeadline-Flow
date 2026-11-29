@@ -54,6 +54,8 @@ Si Cloud Shell se cierra mientras espera, la máquina sigue instalándose igual:
 
 La IP es **estática**: no cambia aunque la máquina se reinicie.
 
+Si Azure no tiene capacidad para los tamaños gratuitos (B2ats v2 y B1s), algo frecuente en suscripciones nuevas, el script usa **B1ms** (2 GB) o **B2s** (4 GB), que se pagan con el crédito de la cuenta: unos 15 y 30 USD al mes. Antes de cada región consulta qué tamaños ofrece Azure a la suscripción y omite los demás.
+
 ## 3. Crear la máquina a mano (si no usas Cloud Shell)
 
 En el portal: **Máquinas virtuales → Crear → Máquina virtual de Azure**.

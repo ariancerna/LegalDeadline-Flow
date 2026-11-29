@@ -15,8 +15,10 @@ set -euo pipefail
 
 GRUPO="rg-legaldeadline-flow"
 VM="legaldeadline-flow"
-REGIONES="${REGION:-eastus eastus2 centralus westus2 southcentralus brazilsouth canadacentral}"
-TAMANOS="${TAMANO:-Standard_B2ats_v2 Standard_B1s}"
+REGIONES="${REGION:-eastus eastus2 westus2 westus3 centralus southcentralus northcentralus canadacentral brazilsouth westeurope northeurope uksouth}"
+# Primero los gratuitos del primer año (1 GB); si no hay capacidad, B1ms (2 GB) y B2s (4 GB),
+# que se pagan con el crédito de la cuenta (unos 15 y 30 USD al mes).
+TAMANOS="${TAMANO:-Standard_B2ats_v2 Standard_B1s Standard_B1ms Standard_B2s Standard_B2als_v2}"
 IMAGEN="Canonical:ubuntu-24_04-lts:server:latest"
 CLOUD_INIT_URL="https://raw.githubusercontent.com/ariancerna/LegalDeadline-Flow/main/deploy/azure/cloud-init.sh"
 ESPERA_MAX_MIN=45
@@ -41,7 +43,13 @@ else
   python3 -c "import sys; p=sys.argv[1]; d=open(p, encoding='utf-8').read(); open(p, 'w', encoding='ascii', errors='ignore').write(d)" /tmp/legaldeadline-cloud-init.sh || true
   CREADA=""
   for REGION_ACTUAL in $REGIONES; do
+    # Solo los tamaños que Azure ofrece a esta suscripción en la región (evita intentos que fallan seguro).
+    OFRECIDOS=$(az vm list-skus -l "$REGION_ACTUAL" --resource-type virtualMachines --size Standard_B --query "[].name" -o tsv 2>/dev/null || true)
     for TAMANO_ACTUAL in $TAMANOS; do
+      if [ -n "$OFRECIDOS" ] && ! grep -qx "$TAMANO_ACTUAL" <<<"$OFRECIDOS"; then
+        echo "  $TAMANO_ACTUAL no se ofrece a esta suscripción en $REGION_ACTUAL; se omite."
+        continue
+      fi
       paso "Creando la máquina en $REGION_ACTUAL ($TAMANO_ACTUAL)"
       if ! az group show -n "$GRUPO" >/dev/null 2>&1; then
         az group create -n "$GRUPO" -l "$REGION_ACTUAL" -o none || { echo "No se pudo crear el grupo de recursos en $REGION_ACTUAL; se prueba otra región."; continue 2; }
@@ -52,14 +60,21 @@ else
           --custom-data /tmp/legaldeadline-cloud-init.sh \
           --public-ip-sku Standard --nsg-rule NONE \
           --os-disk-size-gb 30 --storage-sku StandardSSD_LRS \
-          -o none; then
+          -o none 2>/tmp/legaldeadline-error.txt; then
         CREADA="$REGION_ACTUAL $TAMANO_ACTUAL"
         break 2
       fi
-      echo "No se pudo con $TAMANO_ACTUAL en $REGION_ACTUAL; se prueba la siguiente opción."
-      # Borra lo que haya quedado a medias (solo de este grupo, que no tiene máquina).
-      az group delete -n "$GRUPO" --yes -o none || true
-      az group wait --deleted -n "$GRUPO" 2>/dev/null || true
+      MOTIVO=$(grep -oE '\((SkuNotAvailable|QuotaExceeded|RequestDisallowedByPolicy|ResourceGroupBeingDeleted|InvalidResourceGroupLocation|[A-Za-z]+NotAvailable[A-Za-z]*)\)' /tmp/legaldeadline-error.txt | tail -1)
+      echo "No se pudo con $TAMANO_ACTUAL en $REGION_ACTUAL ${MOTIVO:-(error de Azure)}; se prueba la siguiente opción."
+      # Si Azure rechazó el tamaño en la validación previa no se creó nada y el grupo se reutiliza.
+      # En otro caso se borra lo que haya quedado a medias (el grupo no tiene máquina).
+      case "$MOTIVO" in
+        *SkuNotAvailable*|*QuotaExceeded*) ;;
+        *)
+          az group delete -n "$GRUPO" --yes -o none 2>/dev/null || true
+          az group wait --deleted -n "$GRUPO" 2>/dev/null || true
+          ;;
+      esac
     done
   done
   if [ -z "$CREADA" ]; then
