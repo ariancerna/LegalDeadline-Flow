@@ -110,7 +110,22 @@ az vm run-command invoke -g rg-legaldeadline-flow -n legaldeadline-flow --comman
 
 Recompila y reinicia los servicios conservando los datos. Tarda varios minutos.
 
-## 6. Costos y apagado
+## HTTPS con certificado gratuito (opcional)
+
+Con la máquina ya creada, pega en Cloud Shell:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ariancerna/LegalDeadline-Flow/main/deploy/azure/activar-https.sh | bash
+```
+
+[`deploy/azure/activar-https.sh`](../deploy/azure/activar-https.sh) hace lo siguiente:
+
+1. Le da a la IP un nombre gratuito, `legaldeadline-flow.<región>.cloudapp.azure.com` (otro nombre: `… | ETIQUETA=legaldeadline-utp bash`).
+2. Abre el puerto 443.
+3. Levanta [Caddy](https://caddyserver.com) delante del frontend ([`compose.https.yaml`](../deploy/azure/compose.https.yaml) y [`Caddyfile`](../deploy/azure/Caddyfile)). Caddy obtiene y renueva solo un certificado de Let's Encrypt, y redirige a `https://<nombre>` todo lo que llegue por http, incluida la IP.
+
+El backend acepta peticiones de ese origen (`CORS_ALLOWED_ORIGINS=https://<nombre>`). Sin eso, el navegador recibiría 403 al iniciar sesión, porque el backend ve la petición como http detrás del proxy. `actualizar.sh` mantiene Caddy cuando HTTPS ya está activado.
+
 
 Para no gastar crédito cuando nadie la usa, apaga la máquina (deja de cobrarse el procesador; la IP y los datos se conservan):
 

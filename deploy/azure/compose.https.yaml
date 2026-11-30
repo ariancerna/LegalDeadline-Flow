@@ -1,0 +1,32 @@
+# Capa opcional de HTTPS para la maquina de Azure. Se usa encima de las otras dos:
+#   docker compose -f compose.yaml -f deploy/azure/compose.azure.yaml -f deploy/azure/compose.https.yaml up -d
+# Caddy atiende los puertos 80 y 443 y pasa todo a nginx; el frontend deja de publicar el puerto 80.
+services:
+  frontend:
+    ports: !reset []
+
+  # El navegador envia Origin: https://<dominio>, pero el backend recibe la peticion por http detras de
+  # Caddy y nginx; sin esto la considera de otro origen y responde 403 (CORS).
+  backend:
+    environment:
+      CORS_ALLOWED_ORIGINS: https://${DOMINIO:?Configura DOMINIO en .env}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    mem_limit: 64m
+    environment:
+      DOMINIO: ${DOMINIO:?Configura DOMINIO en .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/azure/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  caddy_data:
+  caddy_config:
