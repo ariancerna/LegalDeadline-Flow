@@ -102,6 +102,19 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void documentacionOpenApiPublicaYEndpointsProtegidos() throws Exception {
+        JsonNode docs=call(get("/api/v3/api-docs"),null,null,200);
+        assertThat(docs.at("/info/title").asText()).isEqualTo("LegalDeadline Flow API");
+        assertThat(docs.at("/servers/0/url").asText()).isEqualTo("/");
+        assertThat(docs.at("/components/securitySchemes/bearerAuth/scheme").asText()).isEqualTo("bearer");
+        assertThat(docs.get("paths").has("/api/v1/expedientes")).isTrue();
+        assertThat(docs.at("/paths/~1api~1v1~1auth~1login/post/security").isArray()).isTrue();
+        assertThat(docs.at("/paths/~1api~1v1~1auth~1login/post/security").size()).isZero();
+        mvc.perform(get("/api/swagger-ui/index.html")).andExpect(status().isOk());
+        call(get("/api/v1/expedientes"),null,null,401);
+    }
+
+    @Test
     void rechazaJwtVencidoEmisorYAudienciaIncorrectos() throws Exception {
         Usuario usuario=cuentas.get(Rol.RESPONSABLE);
         call(get("/api/v1/auth/me"),jwt(usuario,clock.instant().minusSeconds(1),AuthService.ISSUER,AuthService.AUDIENCE),null,401);

@@ -91,6 +91,9 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                        // Documentación de la API (solo lectura). Los endpoints siguen exigiendo JWT.
+                        .requestMatchers(HttpMethod.GET, "/api/v3/api-docs", "/api/v3/api-docs/**",
+                                "/api/swagger-ui.html", "/api/swagger-ui/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, ex) -> errorWriter.noAutenticado(request, response))

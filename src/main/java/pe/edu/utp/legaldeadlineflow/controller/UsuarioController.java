@@ -1,5 +1,6 @@
 package pe.edu.utp.legaldeadlineflow.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.net.URI;
 import java.util.List;
 
@@ -23,6 +24,7 @@ import pe.edu.utp.legaldeadlineflow.dto.UsuarioResponse;
 import pe.edu.utp.legaldeadlineflow.service.UsuarioService;
 
 @Validated
+@Tag(name = "Usuarios", description = "Cuentas y roles (solo administrador)")
 @RestController
 @RequestMapping("/api/v1/usuarios")
 @PreAuthorize("hasRole('ADMINISTRADOR')")

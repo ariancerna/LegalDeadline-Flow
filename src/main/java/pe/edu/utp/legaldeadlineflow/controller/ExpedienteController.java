@@ -1,5 +1,6 @@
 package pe.edu.utp.legaldeadlineflow.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.net.URI;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -12,6 +13,7 @@ import pe.edu.utp.legaldeadlineflow.domain.ExpedienteEstado;
 import pe.edu.utp.legaldeadlineflow.service.ExpedienteService;
 
 @Validated
+@Tag(name = "Expedientes", description = "Registro, búsqueda, edición, cierre y archivo de expedientes")
 @RestController
 @RequestMapping("/api/v1/expedientes")
 public class ExpedienteController {

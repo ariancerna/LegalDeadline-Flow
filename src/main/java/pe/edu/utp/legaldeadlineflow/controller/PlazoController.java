@@ -1,5 +1,6 @@
 package pe.edu.utp.legaldeadlineflow.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.net.URI;
 import java.time.LocalDate;
 import jakarta.validation.Valid;
@@ -14,6 +15,7 @@ import pe.edu.utp.legaldeadlineflow.domain.PlazoEstado;
 import pe.edu.utp.legaldeadlineflow.service.PlazoService;
 
 @Validated
+@Tag(name = "Plazos", description = "Plazos procesales, riesgo y anulación con motivo")
 @RestController
 @RequestMapping("/api/v1/plazos")
 public class PlazoController {

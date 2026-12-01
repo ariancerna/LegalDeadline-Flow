@@ -1,5 +1,6 @@
 package pe.edu.utp.legaldeadlineflow.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.time.Instant;
 import org.springframework.data.domain.Page;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pe.edu.utp.legaldeadlineflow.dto.EventoResponse;
 import pe.edu.utp.legaldeadlineflow.service.TrazabilidadService;
 
+@Tag(name = "Auditoría", description = "Bitácora de eventos de solo lectura")
 @RestController
 @RequestMapping("/api/v1/auditoria/eventos")
 public class TrazabilidadController {

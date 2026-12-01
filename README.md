@@ -221,6 +221,19 @@ El Dockerfile compila con Maven Wrapper y JDK 17, y copia solo el JAR ejecutable
 
 Las rutas de negocio requieren JWT. Los listados usan paginación y filtros opcionales.
 
+### Swagger UI (documentación interactiva)
+
+La API está documentada con OpenAPI 3 (springdoc-openapi). Swagger UI se abre sin iniciar sesión:
+
+| Entorno | Swagger UI |
+|---|---|
+| Azure | <https://legaldeadline-flow.westus2.cloudapp.azure.com/api/swagger-ui/index.html> |
+| Vercel + Render | <https://legaldeadline-sigma.vercel.app/api/swagger-ui/index.html> |
+| Docker Compose | <http://localhost:4200/api/swagger-ui/index.html> (o directo al backend en el puerto 8081) |
+| Java local (perfil `local`) | <http://localhost:8082/api/swagger-ui/index.html> |
+
+Para probar los endpoints protegidos: ejecuta `POST /api/v1/auth/login` con una cuenta demo, copia `accessToken`, pulsa **Authorize** y pégalo. El documento OpenAPI en JSON está en `/api/v3/api-docs`. Las rutas cuelgan de `/api` para que nginx, Vercel y Caddy las reenvíen al backend igual que el resto de la API. `SWAGGER_ENABLED=false` las desactiva.
+
 | Método | Ruta | Propósito |
 |---|---|---|
 | POST | `/api/v1/auth/login` | Autenticarse |
@@ -282,6 +295,7 @@ El [modelo relacional](docs/modelo-relacional.md) documenta tablas, relaciones e
 | `SPRING_DATASOURCE_URL` | URL JDBC completa; reemplaza a `DB_HOST`, `DB_PORT` y `DB_NAME` (por ejemplo, PostgreSQL en la nube con `?sslmode=require`) |
 | `DEMO_ENABLED` | Carga de ejemplo en Compose |
 | `DEMO_VOLUMEN` | Expedientes que debe tener la demostración cuando está activa (perfil `demo` o `DEMO_ENABLED=true`): 5000 por defecto; `0` carga solo la cartera base |
+| `SWAGGER_ENABLED` | `true` por defecto: publica Swagger UI y el documento OpenAPI en `/api/swagger-ui/index.html` y `/api/v3/api-docs`; `false` los desactiva |
 | `LEGALDEADLINE_DEMO_ENABLED` | Carga de ejemplo en Java directo |
 
 Imágenes base: [PostgreSQL oficial](https://hub.docker.com/_/postgres), [Maven oficial](https://hub.docker.com/_/maven) y [Eclipse Temurin oficial](https://hub.docker.com/_/eclipse-temurin).

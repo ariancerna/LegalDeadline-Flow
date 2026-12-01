@@ -1,5 +1,6 @@
 package pe.edu.utp.legaldeadlineflow.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
@@ -15,6 +16,7 @@ import pe.edu.utp.legaldeadlineflow.domain.*;
 import pe.edu.utp.legaldeadlineflow.service.TareaService;
 
 @Validated
+@Tag(name = "Tareas", description = "Tareas de cada expediente y sus transiciones de estado")
 @RestController
 @RequestMapping("/api/v1")
 public class TareaController {
